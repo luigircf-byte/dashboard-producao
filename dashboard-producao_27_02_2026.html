@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Produção Diária</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #1a1a1a; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+    header { background: white; border-bottom: 1px solid #d0d0d0; padding: 1.5rem 2rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.5rem; font-weight: bold; }
+    header p { font-size: 0.875rem; color: #666; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .kpi-card { background: white; padding: 1.5rem; border: 1px solid #d0d0d0; border-radius: 0.25rem; }
+    .kpi-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #666; }
+    .kpi-value { font-size: 2rem; font-weight: bold; margin-top: 0.5rem; }
+    .kpi-subtitle { font-size: 0.75rem; color: #666; margin-top: 0.25rem; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .chart-card { background: white; padding: 1.5rem; border: 1px solid #d0d0d0; border-radius: 0.25rem; }
+    .chart-title { font-size: 0.875rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
+    .chart-container { position: relative; height: 300px; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; background: white; margin-top: 2rem; font-size: 0.875rem; }
+    table thead { background: #f5f5f5; border-bottom: 1px solid #d0d0d0; }
+    table th { padding: 0.75rem; text-align: center; font-weight: bold; font-size: 0.75rem; }
+    table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #d0d0d0; text-align: right; }
+    table tbody tr:hover { background: #f9f9f9; }
+    .section-title { font-size: 1.25rem; font-weight: bold; margin-top: 2rem; margin-bottom: 1rem; }
+    .export-header { margin-bottom: 2rem; }
+    .defect-list { background: white; padding: 1.5rem; border: 1px solid #d0d0d0; border-radius: 0.25rem; margin-top: 1rem; }
+    .defect-list h3 { font-size: 0.875rem; font-weight: bold; margin-bottom: 1rem; }
+    .defect-item { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #e0e0e0; }
+    .defect-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Apontamento de Produção</h1>
+    <p>Dashboard de Controle — Produzido & Reprovado por Setor</p>
+  </header>
+  <div class="container">
+    <div class="export-header">
+      <h2 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Relatório de Produção - 27/02/2026</h2>
+      <p style="font-size: 0.875rem; color: #666;">Exportado em 02/03/2026, 09:47:52</p>
+    </div>
+    
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Aprovado</div>
+        <div class="kpi-value">109,6 MH</div>
+        <div class="kpi-subtitle">39 apontamentos</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Reprovado</div>
+        <div class="kpi-value">3.476 UN</div>
+        <div class="kpi-subtitle">13 ocorrências</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Eficiência Geral</div>
+        <div class="kpi-value">96.9%</div>
+        <div class="kpi-subtitle">Aproveitamento total</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Setores Ativos</div>
+        <div class="kpi-value">5</div>
+        <div class="kpi-subtitle">CURA HOT STAMPING, QUALIDADE, PINTURA, SERIGRAFIA, HOT STAMPING</div>
+      </div>
+    </div>
+    
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Aprovado vs Reprovado por Setor</div>
+        <div class="chart-container">
+          <canvas id="sectorChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Distribuição de Defeitos</div>
+        <div class="chart-container">
+          <canvas id="defectChart"></canvas>
+        </div>
+        <div class="defect-list">
+          <h3>Motivos dos Rejeitos</h3>
+          <div id="defectList"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">Eficiência por Setor (%)</div>
+      <div class="chart-container">
+        <canvas id="efficiencyChart"></canvas>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">Produção por Setor Diária</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th colspan="2" style="text-align: center;">CURA HOT STAMPING</th>
+            <th colspan="2" style="text-align: center;">HOT STAMPING</th>
+            <th colspan="2" style="text-align: center;">PINTURA</th>
+            <th colspan="2" style="text-align: center;">QUALIDADE</th>
+            <th colspan="2" style="text-align: center;">SERIGRAFIA</th>
+            <th colspan="2" style="text-align: center;">Total do Dia</th>
+          </tr>
+          <tr>
+            <th></th>
+            <th>Produção</th><th>Não conf.</th>
+            <th>Produção</th><th>Não conf.</th>
+            <th>Produção</th><th>Não conf.</th>
+            <th>Produção</th><th>Não conf.</th>
+            <th>Produção</th><th>Não conf.</th>
+            <th>Produção</th><th>Não conf.</th>
+          </tr>
+        </thead>
+        <tbody id="dailyTableBody"></tbody>
+      </table>
+    </div>
+    
+    <div class="section-title">Apontamentos de Produção</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>OP</th>
+          <th>Setor</th>
+          <th>Material</th>
+          <th>Produzido</th>
+          <th>Reprovado</th>
+          <th>Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>2026-02-27</td><td>2026/00825</td><td>CURA HOT STAMPING</td><td>ESSENCIAL ATRAI MASCULINO 100ML (CURA HOT STAMPING)</td><td>2,88</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00825</td><td>QUALIDADE</td><td>ESSENCIAL ATRAI MASCULINO 100ML</td><td>2,88</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA) - (Sujeira Pintura Pelo)</td><td>—</td><td>0.035</td><td>Sujeira Pintura Pelo</td></tr><tr><td>2026-02-27</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA) - (Batido seco)</td><td>—</td><td>0.140</td><td>Batido seco</td></tr><tr><td>2026-02-28</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00805</td><td>PINTURA</td><td>FR LUNA 75 ML RADIANTE (PINTURA) - (Sujeira Pintura Pelo)</td><td>—</td><td>0.035</td><td>Sujeira Pintura Pelo</td></tr><tr><td>2026-02-27</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA)</td><td>3,2</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA)</td><td>3,2</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Abertura na Pintura)</td><td>—</td><td>1.440</td><td>Abertura na Pintura</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Refugo Setup)</td><td>—</td><td>0.320</td><td>Refugo Setup</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Refugo Setup)</td><td>—</td><td>0.040</td><td>Refugo Setup</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Ajuste de Maquina)</td><td>—</td><td>0.120</td><td>Ajuste de Maquina</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Sujeira Pintura Pelo)</td><td>—</td><td>0.080</td><td>Sujeira Pintura Pelo</td></tr><tr><td>2026-02-28</td><td>2026/00828</td><td>PINTURA</td><td>FR KAIAK URBE MASC DES COL 100ML 22 (PINTURA) - (Manchado)</td><td>—</td><td>0.080</td><td>Manchado</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>SERIGRAFIA</td><td>ES1038PG-1 COL. LIZ 100ML (SERIGRAFIA  )</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>PINTURA</td><td>FR LUNA 75ML - PODEROSA (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>PINTURA</td><td>FR LUNA 75ML - PODEROSA (PINTURA) - (Sujeira Pintura Pelo)</td><td>—</td><td>0.350</td><td>Sujeira Pintura Pelo</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>PINTURA</td><td>FR LUNA 75ML - PODEROSA (PINTURA)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>SERIGRAFIA</td><td>FR LUNA 75ML - PODEROSA (SERIGRAFIA  )</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>SERIGRAFIA</td><td>FR LUNA 75ML - PODEROSA (SERIGRAFIA  )</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>SERIGRAFIA</td><td>FR LUNA 75ML - PODEROSA (SERIGRAFIA  )</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00826</td><td>SERIGRAFIA</td><td>FR LUNA 75ML - PODEROSA (SERIGRAFIA  )</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>HOT STAMPING</td><td>FR LUNA 75ML - PODEROSA (HOT STAMPING)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>HOT STAMPING</td><td>FR LUNA 75ML - PODEROSA (HOT STAMPING)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>HOT STAMPING</td><td>FR LUNA 75ML - PODEROSA (HOT STAMPING) - (Falha na Decoração (Serigrafia/Hot Stamping))</td><td>—</td><td>0.280</td><td>Falha na Decoração (Serigrafia/Hot Stamping)</td></tr><tr><td>2026-02-27</td><td>2026/00826</td><td>HOT STAMPING</td><td>FR LUNA 75ML - PODEROSA (HOT STAMPING)</td><td>2,8</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  )</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  )</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  )</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  ) - (Falha na Decoração (Serigrafia/Hot Stamping))</td><td>—</td><td>0.220</td><td>Falha na Decoração (Serigrafia/Hot Stamping)</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  ) - (Falha na Decoração (Serigrafia/Hot Stamping))</td><td>—</td><td>0.336</td><td>Falha na Decoração (Serigrafia/Hot Stamping)</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  )</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00789</td><td>SERIGRAFIA</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML (SERIGRAFIA  )</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>QUALIDADE</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>QUALIDADE</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>QUALIDADE</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00789</td><td>QUALIDADE</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-28</td><td>2026/00789</td><td>QUALIDADE</td><td>ES942PG-9 FR AVON FS PULSE EDT - 100ML</td><td>3,08</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr><tr><td>2026-02-27</td><td>2026/00809</td><td>QUALIDADE</td><td>ES1038PG-1 COL. LIZ 100ML</td><td>2,52</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <script>
+    const sectorData = [{"name":"CURA HOT STAMPING","produced":"2.9","rejected":"0.000","efficiency":"100.0"},{"name":"QUALIDADE","produced":"33.4","rejected":"0.000","efficiency":"100.0"},{"name":"PINTURA","produced":"23.2","rejected":"2.640","efficiency":"89.8"},{"name":"SERIGRAFIA","produced":"41.7","rejected":"0.556","efficiency":"98.7"},{"name":"HOT STAMPING","produced":"8.4","rejected":"0.280","efficiency":"96.8"}];
+    const defectData = [{"name":"Abertura na Pintura","value":"1.440","percentage":"41.4"},{"name":"Falha na Decoração (Serigrafia/Hot Stamping)","value":"0.836","percentage":"24.1"},{"name":"Sujeira Pintura Pelo","value":"0.500","percentage":"14.4"},{"name":"Refugo Setup","value":"0.360","percentage":"10.4"},{"name":"Batido seco","value":"0.140","percentage":"4.0"},{"name":"Ajuste de Maquina","value":"0.120","percentage":"3.5"},{"name":"Manchado","value":"0.080","percentage":"2.3"}];
+    const dailyTableData = [{"date":"27/02/2026","dayName":"SEX - 27/02/2026","sectors":{"CURA HOT STAMPING":{"produced":2.88,"rejected":0},"QUALIDADE":{"produced":30.319999999999997,"rejected":0},"PINTURA":{"produced":14.400000000000002,"rejected":0.385},"SERIGRAFIA":{"produced":35.839999999999996,"rejected":0.556},"HOT STAMPING":{"produced":8.399999999999999,"rejected":0.28}},"dailyTotal":{"produced":91.83999999999995,"rejected":1.221}},{"date":"28/02/2026","dayName":"SAB - 28/02/2026","sectors":{"PINTURA":{"produced":8.8,"rejected":2.2550000000000003},"SERIGRAFIA":{"produced":5.88,"rejected":0},"QUALIDADE":{"produced":3.08,"rejected":0}},"dailyTotal":{"produced":17.76,"rejected":2.2550000000000003}}];
+    
+    // Populate daily table
+    const dailyTableBody = document.getElementById('dailyTableBody');
+    if (dailyTableBody && dailyTableData.length > 0) {
+      const allSectors = ['CURA HOT STAMPING', 'HOT STAMPING', 'PINTURA', 'QUALIDADE', 'SERIGRAFIA'];
+      let html = '';
+      const totals = { produced: 0, rejected: 0 };
+      const sectorTotals = {};
+      allSectors.forEach(s => { sectorTotals[s] = { produced: 0, rejected: 0 }; });
+      
+      dailyTableData.forEach(daily => {
+        let cells = '';
+        allSectors.forEach(sector => {
+          const sd = daily.sectors[sector];
+          const prod = sd ? sd.produced : 0;
+          const rej = sd ? sd.rejected : 0;
+          sectorTotals[sector].produced += prod;
+          sectorTotals[sector].rejected += rej;
+          totals.produced += prod;
+          totals.rejected += rej;
+          const prodStr = sd ? prod.toLocaleString('pt-BR') : '—';
+          const rejStr = sd && rej > 0 ? rej.toFixed(3) : '—';
+          cells += '<td>' + prodStr + '</td><td style="color: #d97706;">' + rejStr + '</td>';
+        });
+        html += '<tr><td>' + daily.dayName + '</td>' + cells + '<td style="font-weight: bold;">' + daily.dailyTotal.produced.toLocaleString('pt-BR') + '</td><td style="font-weight: bold; color: #d97706;">' + (daily.dailyTotal.rejected > 0 ? daily.dailyTotal.rejected.toFixed(3) : '—') + '</td></tr>';
+      });
+      
+      // Add totals row
+      let totalCells = '';
+      allSectors.forEach(sector => {
+        const prodStr = sectorTotals[sector].produced.toLocaleString('pt-BR');
+        const rejStr = sectorTotals[sector].rejected > 0 ? sectorTotals[sector].rejected.toFixed(3) : '—';
+        totalCells += '<td style="background: #fef3c7; font-weight: bold;">' + prodStr + '</td><td style="background: #fef3c7; font-weight: bold; color: #d97706;">' + rejStr + '</td>';
+      });
+      html += '<tr style="background: #fef3c7; border-top: 2px solid #f59e0b; border-bottom: 2px solid #f59e0b;"><td style="font-weight: bold; background: #fef3c7;">TOTAL</td>' + totalCells + '<td style="background: #fef3c7; font-weight: bold;">' + totals.produced.toLocaleString('pt-BR') + '</td><td style="background: #fef3c7; font-weight: bold; color: #d97706;">' + (totals.rejected > 0 ? totals.rejected.toFixed(3) : '—') + '</td></tr>';
+      
+      dailyTableBody.innerHTML = html;
+    }
+    
+    // Populate defect list
+    const defectListDiv = document.getElementById('defectList');
+    if (defectListDiv && defectData.length > 0) {
+      let defectHtml = '';
+      defectData.forEach(d => {
+        defectHtml += '<div class="defect-item"><span>' + d.name + '</span><span>' + d.value + ' UN (' + d.percentage + '%)</span></div>';
+      });
+      defectListDiv.innerHTML = defectHtml;
+    }
+    
+    const dataLabelsPlugin = {
+      id: 'dataLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx, data, chartArea } = chart;
+        ctx.font = 'bold 11px Arial';
+        ctx.fillStyle = '#000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        
+        data.datasets.forEach((dataset, datasetIndex) => {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          meta.data.forEach((bar, index) => {
+            const value = dataset.data[index];
+            const label = value.toLocaleString('pt-BR');
+            
+            ctx.font = 'bold 11px Arial';
+            const x = bar.x;
+            let y = bar.y - 5;
+            
+            // Verificar se o label vai sair da área do gráfico
+            const textMetrics = ctx.measureText(label);
+            const textWidth = textMetrics.width;
+            const textHeight = 14; // aproximado para 11px font
+            
+            // Se o label vai sair da área do gráfico, colocar dentro da barra
+            if (y - textHeight < chartArea.top) {
+              y = bar.y + 5;
+              ctx.textBaseline = 'top';
+            } else {
+              ctx.textBaseline = 'bottom';
+            }
+            
+            // Verificar se sai pela esquerda ou direita
+            if (x - textWidth / 2 < chartArea.left) {
+              ctx.textAlign = 'left';
+              ctx.fillText(label, chartArea.left + 2, y);
+            } else if (x + textWidth / 2 > chartArea.right) {
+              ctx.textAlign = 'right';
+              ctx.fillText(label, chartArea.right - 2, y);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.fillText(label, x, y);
+            }
+          });
+        });
+      }
+    };
+    
+    const sectorCtx = document.getElementById('sectorChart').getContext('2d');
+    new Chart(sectorCtx, {
+      type: 'bar',
+      data: {
+        labels: sectorData.map(s => s.name),
+        datasets: [
+          { label: 'Aprovado (MH)', data: sectorData.map(s => parseFloat(s.produced)), backgroundColor: '#1e3a8a', borderRadius: 4 },
+          { label: 'Reprovado (UN)', data: sectorData.map(s => parseFloat(s.rejected)), backgroundColor: '#ea580c', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }, dataLabels: {} },
+        scales: { y: { beginAtZero: true } }
+      },
+      plugins: [dataLabelsPlugin]
+    });
+    
+    const defectCtx = document.getElementById('defectChart').getContext('2d');
+    new Chart(defectCtx, {
+      type: 'doughnut',
+      data: {
+        labels: defectData.map(d => d.name),
+        datasets: [{ data: defectData.map(d => parseFloat(d.value)), backgroundColor: ['#1e3a8a', '#ea580c', '#16a34a', '#ca8a04', '#7c3aed', '#db2777'] }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }, tooltip: { backgroundColor: '#333', padding: 12, titleFont: { size: 12 }, bodyFont: { size: 11 }, callbacks: { label: (context) => context.label + ': ' + parseFloat(context.parsed).toFixed(3) + ' UN (' + ((parseFloat(context.parsed) / defectData.reduce((a, d) => a + parseFloat(d.value), 0)) * 100).toFixed(1) + '%)' } } }
+      }
+    });
+    
+    const efficiencyCtx = document.getElementById('efficiencyChart').getContext('2d');
+    new Chart(efficiencyCtx, {
+      type: 'bar',
+      data: {
+        labels: sectorData.map(s => s.name),
+        datasets: [{ label: 'Eficiência (%)', data: sectorData.map(s => parseFloat(s.efficiency)), backgroundColor: '#16a34a', borderRadius: 4 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, max: 100 } }
+      }
+    });
+  </script>
+</body>
+</html>
